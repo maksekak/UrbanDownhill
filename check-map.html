@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>Проверка Ла-Косты</title><pre id="out">Проверка…</pre><script>window.onerror=(msg,url,line)=>document.querySelector('pre').textContent=msg+' '+url+':'+line;</script><script src="track.js"></script><script src="coast.js"></script><script src="city.js"></script><script>
+let faces=0;buildCity((a,b,c,d,col,f=1)=>{if(![...a,...b,...c,...d,col,f].every(Number.isFinite))throw Error('Ошибка грани '+faces);faces++;},()=>{});
+function free(x,z){for(const w of route.bins.get(Math.floor(z/8))||[]){const t=Math.max(0,Math.min(1,((x-w.x)*w.dx+(z-w.z)*w.dz)/w.l2));if(Math.hypot(x-w.x-t*w.dx,z-w.z-t*w.dz)<.55)return false;}return true;}
+for(let i=0;i<route.gates.length;i++)if(!free(route.spawn[i],route.gates[i]))throw Error('Стена у ворот '+i);
+// Достижимость по сетке 25 см от старта без пересечения стен. Проверяем обе ветки каждой развилки.
+const checks=[[425,-4],[425,14],[754,-14],[754,3],[1080,0],[1080,12],[route.length,0],...route.gates.map((z,i)=>[z,route.spawn[i]])];
+const W=225,N=W*(4*route.length+1),seen=new Uint8Array(N),q=new Int32Array(N);let n=1;q[0]=112;seen[112]=1;
+for(let i=0;i<n;i++){const a=q[i];for(const b of [a-1,a+1,a-W,a+W]){if(b<0||b>=N||seen[b]||Math.abs(a%W-b%W)>1)continue;const x=(b%W-112)/4,z=Math.floor(b/W)/4;seen[b]=free(x,z)?1:2;if(seen[b]===1)q[n++]=b;}}
+for(const [z,x] of checks)if(seen[z*4*W+112+Math.round(x*4)]!==1)throw Error('Нет пути: '+x+', '+z);
+const jumps=[];
+for(const [z,x] of [[66,.5],[835,1],[1182,13]])for(const speed of [12,18,22,26]){
+ const vy=-route.at(z-.01).g*speed;let hit=false;
+ for(let t=.005;t<2;t+=.005){const s=z+speed*t,h=route.at(z).y+vy*t-4.905*t*t-route.at(s).y;
+ if(!free(x,s))throw Error('Стена в полёте '+s);
+ if(route.bridges.some(([a,b,l,r])=>s>=a&&s<=b&&x>=l&&x<=r)&&h+1.8>=3.34)throw Error('Низкая арка '+s);
+ if(h<=0){hit=true;jumps.push(`${z} м, ${Math.round(speed*3.6)} км/ч: посадка ${s.toFixed(1)} м`);break;}}
+ if(!hit)throw Error('Нет посадки '+z);
+}
+document.querySelector('pre').textContent=`Геометрия: ${faces} граней. Ворота и три развилки доступны.\n${jumps.join('\n')}\nПерепад: ${(route.at(0).y-route.at(route.length).y).toFixed(1)} м.\nПроверка не учитывает скорость и радиус поворота.`;
+</script>

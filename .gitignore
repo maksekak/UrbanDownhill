@@ -1,0 +1,14 @@
+/build/
+node_modules/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.log
+*.bak
+Thumbs.db
+.DS_Store
+
+PROJECT_CONTEXT.md

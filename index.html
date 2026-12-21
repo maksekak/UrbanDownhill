@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Urban Downhill · Ла-Коста — Линия прилива</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<div id="hud"><div><small>ПОРТ АЗУР　 /　 01</small><strong id="time">0:00.00</strong></div><div id="cue"></div><div><button id="gear" aria-label="Настройки">⚙</button> <button id="pause" aria-label="Пауза">Ⅱ</button></div></div>
+<div id="rail"><div id="progress"></div></div><div id="speed"><b id="km">0</b> км/ч<br><small id="distance"></small></div>
+<div id="touch"><div><button data-key="ShiftLeft" aria-label="Зажми и отпусти для прыжка">ПРЫЖОК</button><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button></div><div><button data-key="Space" aria-label="Задний тормоз">ТОРМОЗ</button><button data-key="KeyS" aria-label="Поднять нос в полёте">НОС ↑</button><button data-key="KeyW">▲</button></div></div>
+<div id="overlay"><section><small id="tag">URBAN DOWNHILL / 0.14.1</small><h1 id="title">Ла-Коста</h1><p id="info">Загрузка 3D-сцены…</p><div id="actions" hidden><button id="play">Старт</button> <button id="again">Заново</button> <button id="settings">Настройки</button></div></section></div>
+<div id="panel" hidden><section><small>МАСТЕРСКАЯ</small><h2>Велосипед и камера</h2><div id="sliders"></div><button id="reset">Сбросить</button> <button id="close">Готово</button></section></div>
+<script>window.addEventListener('error',function(e){if(e.message)document.getElementById('info').textContent='Ошибка запуска: '+e.message;});</script>
+<script src="lib/three.min.js"></script>
+<script>if(!window.THREE)document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"><\/script>');</script>
+<script src="metro.js"></script><script src="metro-rival.js"></script>
+<script src="extreme.js"></script><script src="track.js"></script><script src="coast.js"></script><script src="city.js"></script><script src="textures.js"></script><script src="visual.js"></script><script src="scene.js"></script><script src="speedfx.js"></script><script src="samples.js"></script><script src="audio.js"></script><script src="rival.js"></script><script src="game.js"></script></body></html>

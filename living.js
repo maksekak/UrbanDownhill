@@ -51,7 +51,7 @@ function livingWorld(world){
   function end(){mesh.visible=n>0;g.setDrawRange(0,n);if(n)pos.needsUpdate=rgb.needsUpdate=true;n=0;}
   return {face,end};
  }
- const solid=batch(3600,1),mist=batch(480,.29),face=solid.face;
+ const solid=batch(3600,1),face=solid.face;
  function cloth(o,t){
   const {x,y,z,side,a,b,banner}=o,h=banner?5.7:4.1;
   function pole(X){face(0x415360,[X-.04,y-.25,-z],[X+.04,y-.25,-z],[X+.04,y+h+.1,-z],[X-.04,y+h+.1,-z]);}
@@ -61,7 +61,7 @@ function livingWorld(world){
   for(let i=0;i<16;i++){const l=i/16,j=(i+1)/16;face(i%7===1?0xfff6db:banner&&i>3&&i<12?0x203441:accent,pt(l,0),pt(j,0),pt(j,1),pt(l,1));}
  }
  return (state,p,q,cfg,t)=>{
-  const {s,x,v}=state;
+  const {s}=state;
   for(const {m,s:z,rate} of rotors){m.visible=z-s<100&&z-s>-16;if(m.visible)m.rotation.x=t*rate;}
   for(const o of sites){const {x:X,y,z}=o;if(z<s-5||z>s+55+25*q)continue;
    if(o.flag){cloth(o,t*wind);continue;}
@@ -78,22 +78,15 @@ function livingWorld(world){
     for(const d of [-1,1])face(0x283744,[X-.17,Y,Z],[X+.24,Y,Z],[X+.04+d*.43*sin(a),Y+.15,Z+d*.43*cos(a)],[X-.16+d*.85*sin(a),Y+flap,Z+d*.85*cos(a)]);
    }
   }
-  const wet=dam&&((s>=213&&s<305)||(s>=596&&s<720));
+
   if(q&&cfg.motes!==0&&!state.fall&&!p.inside){
    if(forest)for(let i=0;i<q*23;i++){
     const z=Math.ceil((s+1-i*13.13)/25)*25+i*13.13;if(z>r.length)continue;
     const [l,b]=r.bounds(z),X=l+(b-l)*(.5+.38*sin(i*27))+.55*sin(t+i),Y=r.at(z).y+4*(1-(i*.619+t*.23)%1),w=.09*cos(t*5+i);
     face(i%2?0xc78737:0xa5ae47,[X-.09,Y,-z],[X,Y+w,-z-.04],[X+.09,Y,-z],[X,Y-w,-z+.04]);
    }
-   const count=q*Math.min(22,v*.8);
-   if(!wet&&v>3&&!(state.alt>.06))for(let i=0;i<count;i++){
-    const f=(t*2+i*.618)%1,d=i%2?1:-1,rock=(forest||sand||p.type==='stone')&&i%3===0;
-    const X=x+d*(.25+f*(.8+.4*sin(i))),Z=-s-1.45+.95*f;
-    const Y=p.y+.06-(p.g||0)*(Z+s)+(rock?.54:.8)*4*f*(1-f);
-    const w=(rock?.032:.115)*sin(f*Math.PI),h=w;
-    (rock?face:mist.face)(rock?0x685548:sand?0xe9ac76:0xd2b99a,[X-w,Y,Z],[X,Y+h,Z],[X+w,Y,Z],[X,Y-h,Z]);
-   }
+
   }
-  solid.end();mist.end();
+  solid.end();
  };
 }

@@ -20,7 +20,14 @@ function makeMetro(){
   const gx=((b[1]-y)*ez-(c[1]-y)*dz)/det,gz=((c[1]-y)*dx-(b[1]-y)*ex)/det;
   floors.push({name,type,stage,gx,gz,at(X,S){const u=X-x,v=S+Z,i=(u*ez-v*ex)/det,j=(v*dx-u*dz)/det;return i>=-1e-6&&j>=-1e-6&&i+j<=1.000001?y+gx*u+gz*v:null;}});
  }
- function floor(a,b,c,d,color,name,type,stage){tri(a,b,c,name,type,stage);tri(a,c,d,name,type,stage);face(a,b,c,d,color);for(const [p,q] of [[a,b],[c,d]])wall(p,q,-.42,steel,false);}
+ function floor(a,b,c,d,color,name,type,stage){
+  tri(a,b,c,name,type,stage);tri(a,c,d,name,type,stage);
+  const bottom=([x,y,w])=>[x,y-.42,w];
+  face(bottom(d),bottom(c),bottom(b),bottom(a),steel,.65);
+  if(name!=='ПАРКИНГ')for(const [p,q] of [[b,c],[d,a]])wall(p,q,-.42,steel,false);
+  // Верх и две боковины идут последними: deck заменяет верх ступенями или досками.
+  face(a,b,c,d,color);for(const [p,q] of [[a,b],[c,d]])wall(p,q,-.42,steel,false);
+ }
  function deck(name,stage,l,u,z,Z,y,Y,col,mode='',sides=false){const H=s=>y+(Y-y)*(s-z)/(Z-z),n=mode==='stairs'?Math.ceil((Z-z)*2.5):mode==='wood'?Math.ceil((Z-z)*1.6):1;
   const pt=(x,s)=>P(x,s,H(s));
   floor(pt(l,z),pt(l,Z),pt(u,Z),pt(u,z),col,name,mode||'road',stage);

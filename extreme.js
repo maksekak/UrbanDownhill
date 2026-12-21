@@ -7,6 +7,18 @@ function buildExtreme(q,flush){
  function box(x,z,w,d,h,H,c){const a=x-w/2,b=x+w/2,l=z-d/2,u=z+d/2;face(a,l,b,l,h,H,c);face(b,l,b,u,h,H,c,.76);face(b,u,a,u,h,H,c,.63);face(a,u,a,l,h,H,c,.88);q(P(a,l,H),P(b,l,H),P(b,u,H),P(a,u,H),c,1.1);}
  function ring(x,z,h,H,w,W,c,n=7){const p=(i,y,t)=>[x+t*Math.cos(i*2*Math.PI/n),Y(z)+y,-z+t*Math.sin(i*2*Math.PI/n)];for(let i=0;i<n;i++)q(p(i,h,w),p(i+1,h,w),p(i+1,H,W),p(i,H,W),c,.83+.17*Math.sin(6*i/n));}
  const span=z=>m.spans.some(([a,b])=>z>=a&&z<b);
+ const bankRise=(t,d)=>forest?1.4+1.2*Math.sin(t*.09+d):3.6+2*Math.sin(t*.071+d);
+ function abutment(t){
+  const [l,u]=r.bounds(t);
+  face(l,t,u,t,-34,0,trim,.83);
+  for(const d of [-1,1]){
+   const x=d<0?l:u, profile=city?[[0,.26],[2,.26]]:[[0,.26],[5,.26],[14,bankRise(t,d)],[50,9]];
+   for(let i=1;i<profile.length;i++){
+    const [o,h]=profile[i-1],[O,H]=profile[i],p=x+d*o,v=x+d*O;
+    q(P(p,t,-34),P(v,t,-34),P(v,t,H),P(p,t,h),forest?0x65523d:trim,.86);
+   }
+  }
+ }
  for(let z=-12;z<r.length+20;z++){
  const [a,b]=r.bounds(z),[A,B]=r.bounds(z+1),s=r.at(z),bridge=span(z),shade=forest&&!bridge?.86+.11*Math.sin(z*.62):1;
  const line=(l,u,t)=>l+(u-l)*t;
@@ -26,11 +38,12 @@ function buildExtreme(q,flush){
  if(!bridge){
  if(city){band(x,x+d*2,X,X+d*2,.26,.26,0x3b4859);side(2,-80,.26,0x223047);}
  else{
- const rise=t=>forest?1.4+1.2*Math.sin(t*.09+d):3.6+2*Math.sin(t*.071+d);
+ const rise=t=>bankRise(t,d);
  band(x,x+d*5,X,X+d*5,.26,.26,forest?0x647443:0xc08050);
  const v=(t,e,l,h)=>P(e+d*l,t,h);
  q(v(z,x,5,.26),v(z,x,14,rise(z)),v(z+1,X,14,rise(z+1)),v(z+1,X,5,.26),forest?0x526335:0xbf744c);
  q(v(z,x,14,rise(z)),v(z,x,50,9),v(z+1,X,50,9),v(z+1,X,14,rise(z+1)),forest?0x385135:0xcd8651);
+ side(50,-34,9,forest?0x385135:0x965038);
  }
  }else if(z%9===0)box(x+d*.25,z,.45,.5,-45,-.4,trim);
  if(forest){
@@ -49,7 +62,12 @@ function buildExtreme(q,flush){
  if(!bridge&&z%8===0){const t=x+d*1.65,h=2+rand()*6;box(t,z,1.8,1.8,.15,.8,trim);ring(t,z,.65,h,.66,.52,0xe2aa6a,8);box(t,z,1.5,1.5,h-.2,h+.26,0xf4c88b);}
  }
  }
- if(bridge){band(-60,60,-60,60,-34,-34,forest?0x377e83:city?0x182136:0x965038);if(!span(z-1)||!span(z+1))face(-60,z===-12?z:!span(z-1)?z:z+1,60,!span(z-1)?z:z+1,-36,-.65,trim);}
+ if(bridge){
+  band(a,b,A,B,-.75,-.75,trim,.62);
+  band(-155,155,-155,155,-34,-34,forest?0x377e83:city?0x182136:0x965038);
+  if(!span(z-1))abutment(z);
+  if(!span(z+1))abutment(z+1);
+ }
  if(forest&&bridge){const [lo,hi]=m.spans.find(([l,u])=>z>=l&&z<u);for(const j of [0,1]){const cable=t=>1.1+3.4*(2*(t-lo)/(hi-lo)-1)**2,u=r.bounds(z)[j],v=r.bounds(z+1)[j];q(P(u,z,cable(z)),P(v,z+1,cable(z+1)),P(v,z+1,cable(z+1)+.08),P(u,z,cable(z)+.08),trim);if(z%3===0)box(u,z,.055,.055,.88,cable(z),trim);}}
  if(city&&z>=326&&z<400){face(a,z,A,z+1,.26,5,0x35607c);face(b,z,B,z+1,.26,5,0x426984);band(a,b,A,B,5,5,0x19354d);if(z%5===0)face(a,z,b,z,4.76,4.99,accent);}
  if(z%36===0)flush();

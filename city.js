@@ -65,6 +65,8 @@ function buildDam(q,flush){
    }else if(bridge||z%6===0)strip(Math.max(a,A),Math.min(b,B),z,z+.042,.009,steel);
   }
   if(!hall){strip(-145,145,z,z+1,-16,0x288990,2);}
+  if(!hall&&!channel)band(a,b,A,B,-.84,steel);
+  if([55,222,740,824,848,1015].includes(z))wall(a,z,b,z,-16,-.84,steel);
   if(hall){strip(-13,13,z,z+1,10,steel);if(z%6===0){wall(-13,z,13,z,8.9,10,rust);strip(-11,11,z,z+.32,8.87,0xfff1bd);}}
   for(const side of [-1,1]){
    const x=side<0?a:b,X=side<0?A:B;

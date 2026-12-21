@@ -7,11 +7,16 @@ function buildCoast(quad,flush){
   const v=(s,h,o=0)=>P(edge(s,d)+d*o,s,h);
   const rail=(s,t,h,H,c,o=0,k=0)=>quad(v(s,h,o),v(t,h,o),v(t,H,o),v(s,H,o),c,1,null,k);
   for(let s=a;s<b;s++){
-   rail(s,s+1,-19,.22,0x5b6070);rail(s,s+1,.22,.31,white);rail(s,s+1,.79,.86,ink,0,3);
+   const foot=t=>v(t,y(b)-19-y(t));
+   quad(foot(s),foot(s+1),v(s+1,.22),v(s,.22),0x5b6070);
+   rail(s,s+1,.22,.31,white);rail(s,s+1,.79,.86,ink,0,3);
    if((s-a)%2===0){rail(s,s+.11,.25,.93,ink,0,3);rail(s,s+.1,.66,.81,gold,-.014,3);}
    quad(v(s,.86),v(s+1,.86),v(s+1,.86,.14),v(s,.86,.14),white);
   }
-  for(const s of [a,b])quad(v(s,-15),v(s,9),v(s,9,25),v(s,-15,25),0xe3a273);
+  for(const s of [a,b]){
+   const base=y(b)-19-y(s);
+   quad(v(s,base),v(s,9),v(s,9,25),v(s,base,25),0xe3a273);
+  }
   const sea=y(b)-18,pt=(x,s,h)=>[x*d,sea+h,-s];
   quad(pt(0,a-16,0),pt(180,a-16,0),pt(180,b+116,0),pt(0,b+116,0),0x437f8c,1,[.69,1.42,1.42,.69],2);
   // За портом два плана холмов, у пристани — паруса.

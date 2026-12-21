@@ -54,9 +54,12 @@ function createBikeAudio(){
  function update(r,p,cfg,pedal,brake){
   const v=r.v,x=sat(v/26),moving=sat(v/2),load=Math.abs(r.steer)*sat(v/10),speed=Math.sqrt(x),t=r.elapsed;
   const stairs=p.type==='stairs',stone=p.type==='stone',rough=stairs?1.5+.38*Math.sin(r.s*13):stone?1.25:1;
-  const pushing=pedal&&!brake,rolling=moving*speed,side=Math.sign(r.d);
+  const offset=Number.isFinite(r.d)?r.d:0;
+  // У площадок Мегаполиса нет ширины дороги: оставляем базовый шум ветра.
+  const edge=p.w>0?Math.abs(offset)/p.w:0;
+  const pushing=pedal&&!brake,rolling=moving*speed,side=Math.sign(offset);
   set(main.gain,cfg.sound);set(air.gain,cfg.wind);set(road.gain,cfg.tires);set(drive.gain,cfg.gears);set(brakes.gain,cfg.pads);set(frame.gain,cfg.impacts);
-  wind(x**1.5*rough*(.55+.25*Math.abs(r.d)/p.w),160+v*32*rough);
+  wind(x**1.5*rough*(.55+.25*edge),160+v*32*rough);
   const grain=.52+.21*Math.sin(1.73*r.s)+.16*Math.sin(.61*r.s)+.11*Math.sin(4.31*r.s);
   rubber(rolling*(.19+.065*load)*(stone?1.35:1)*(.9+.2*grain),220+v*14);
   grit(rolling*grain*(stone?.105:stairs?.072:.038),410+v*14+130*grain);

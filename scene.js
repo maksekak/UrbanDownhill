@@ -1,5 +1,5 @@
 'use strict';
-function makeScene(opponent){ 
+function makeScene(opponent,livery){
  const T=THREE,renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});document.body.prepend(renderer.domElement);
  const world=new T.Scene(),camera=new T.PerspectiveCamera(72,1,.04,360);
  world.background=new T.Color(0xdce2df);world.fog=new T.FogExp2(0xdce2df,.0095);
@@ -122,7 +122,7 @@ function makeScene(opponent){
   const glove=new T.MeshStandardMaterial({color:0x2b3239,roughness:.82,envMap:env,envMapIntensity:.3});
   const gold=new T.MeshStandardMaterial({color:0xc6ac70,metalness:.6,roughness:.4,envMap:env,envMapIntensity:.6});
   function hand(s){
-   const name=s<0?'left':'right',materials=[rubber,fabric,null,null,null,gold];
+   const name=s<0?'left':'right',materials=[glove,fabric,null,null,null,gold];
    for(const key of [name,name+'Index'])for(const [c,pos,idx] of udRider05[key]){
     const part=new T.Mesh(riderGeometry05(T,pos,idx),materials[c]);bike.add(part);
     if(key!==name)movingParts.set(part,'finger');
@@ -199,7 +199,7 @@ function makeScene(opponent){
   const tx=SPAN/SH,px=c.dot(ax),py=c.dot(ay);
   c.addScaledVector(ax,Math.round(px/tx)*tx-px).addScaledVector(ay,Math.round(py/tx)*tx-py);
   sunCam.position.copy(c).addScaledVector(SUN_DIR,80);sunCam.lookAt(c);sunCam.updateMatrixWorld();
-  const hidden=[sky,dust,shadow,bike].map(o=>[o,o.visible]);for(const [o] of hidden)o.visible=false;
+  const hidden=[sky,dust,shadow,bike,opponent?.userData.echo].filter(Boolean).map(o=>[o,o.visible]);for(const [o] of hidden)o.visible=false;
   const fog=world.fog;world.fog=null;world.overrideMaterial=depthMat;
   renderer.setRenderTarget(shadowRT);renderer.clear();renderer.render(world,sunCam);renderer.setRenderTarget(null);
   world.overrideMaterial=null;world.fog=fog;for(const [o,v] of hidden)o.visible=v;
@@ -207,7 +207,12 @@ function makeScene(opponent){
  }
  // Только визуальная инерция: время заезда останавливается в меню.
  let pose;
+ let paintKey='';
  return (state,cfg)=>{
+  if(livery&&paintKey!==livery.bar+livery.kit+livery.trim){
+   paintKey=livery.bar+livery.kit+livery.trim;
+   rubber.color.set(livery.bar);fabric.color.set(livery.kit);glove.color.set(livery.kit).multiplyScalar(.55);gold.color.set(livery.trim);
+  }
   if(scale!==cfg.resolution){scale=cfg.resolution;resize();}
   const {s,d,v,lean,heading,hit,slip,sway}=state,p=state.floor||route.at(s,state.x),speed=Math.min(1,v/18),rough=p.type==='stairs'?.038:p.type==='stone'?.018:.006;
   const look=state.look-(.41-.24*(state.brakeDrift||0))*slip;

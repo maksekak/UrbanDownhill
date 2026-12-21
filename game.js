@@ -1,8 +1,8 @@
 'use strict';
 if(window.THREE)startGame();else document.getElementById('info').textContent='Не удалось загрузить Three.js. Проверь интернет.';
 function startGame(){
- const rival=makeRival();
- const $=id=>document.getElementById(id),draw=makeScene(rival.root),clamp=(x,a,b)=>Math.max(a,Math.min(x,b)),ease=(x,y,k,dt)=>x+(y-x)*(-Math.expm1(-k*dt));
+ const rival=makeRace();
+ const $=id=>document.getElementById(id),draw=makeScene(rival.root,rival.colors),clamp=(x,a,b)=>Math.max(a,Math.min(x,b)),ease=(x,y,k,dt)=>x+(y-x)*(-Math.expm1(-k*dt));
  const defaults={motion:.75,dust:0,rush:0,slide:1,resolution:80,gravity:1.18,brake:12,grip:15,sens:1,roll:.26,anticipate:.55,zoom:19,shake:.48,sound:.5,wind:1,tires:.8,gears:.8,recorded:.8,pads:.8,impacts:.8},cfg={...defaults},key='urban040-'+route.seed;
  let best=0;try{best=Number(localStorage.getItem(key))||0;const save=JSON.parse(localStorage.getItem('urban02cfg'));for(const k in cfg)if(Number.isFinite(save?.[k]))cfg[k]=save[k];}catch{}
  const reset=[];
@@ -43,7 +43,7 @@ function startGame(){
  let rider=spawn(),mode='ready',prev=0,acc=0,dirty=true;
  const place=route.meta?.name||(route.dam?'Плотина':'Ла-Коста'),raceName=route.meta?.title||(route.dam?'Сброс давления':'Линия прилива');
  document.title='Urban Downhill · '+place+' — '+raceName;
- $('tag').textContent='URBAN DOWNHILL / 0.20';const sector=document.querySelector('#hud small');sector.textContent=place.toUpperCase()+' / '+route.zones[0][1];
+ $('tag').textContent='URBAN DOWNHILL / 0.23';const sector=document.querySelector('#hud small');sector.textContent=place.toUpperCase()+' / '+route.zones[0][1];
  const practice=document.createElement('select');practice.setAttribute('aria-label','Выбор стартового сектора');practice.style.cssText='display:block;margin:10px auto;padding:8px;max-width:100%;border-radius:8px;background:#163343;color:white';
  const maps=practice.cloneNode(false);maps.setAttribute('aria-label','Трасса');
  maps.add(new Option('Плотина · Сброс давления','ridge'));maps.add(new Option('Ла-Коста · Линия прилива','coast'));
@@ -55,10 +55,10 @@ function startGame(){
  const handling=practice.cloneNode(false);handling.setAttribute('aria-label','Физика управления');
  handling.add(new Option('Спорт · прыжки и занос','sport'));handling.add(new Option('Классика · управление 0.8','classic'));
  const level=practice.cloneNode(false);level.setAttribute('aria-label','Соперник');
- for(const [name,f] of [['Бот · Любитель',.78],['Бот · Спорт',.94],['Бот · Профи',1.12],['Без соперника',0]])level.add(new Option(name,String(f)));
+ for(const [name,f] of [['Любитель',.78],['Спорт',.94],['Профи',1.12]])level.add(new Option(name,String(f)));
  level.onkeydown=e=>e.stopPropagation();
  const gapLabel=document.createElement('small');gapLabel.style.cssText='position:fixed;top:21%;left:3%;color:#fff4b0;text-shadow:0 1px 3px black;pointer-events:none;z-index:2';document.body.append(gapLabel);
- $('actions').before(maps,handling,practice,level);let startCP=0,sport=true,recordKey=key;
+ $('actions').before(maps,handling,practice);rival.mount(level);let startCP=0,sport=true,recordKey=key;
  function pickPhysics(){sport=handling.value==='sport';for(const b of buttons)if(['KeyS','ShiftLeft'].includes(b.dataset.key))b.hidden=!sport;recordKey=sport?'sport09-'+key:key;best=0;try{best=Number(localStorage.getItem(recordKey))||0;}catch{}}
  pickPhysics();handling.onchange=()=>{pickPhysics();menu('ready');};
  const change=document.createElement('button');change.textContent='К контрольной точке';$('actions').append(change);
@@ -73,14 +73,20 @@ function startGame(){
  if(sport)msg+='\nЗажми Shift и отпусти для прыжка. В полёте: W — нос вниз, S — вверх, A/D — крен.';
  practice.hidden=next==='run';practice.style.display=practice.hidden?'none':'block';
  if(next==='finish'&&startCP)msg=`Тренировка · ${route.length-route.gates[startCP]} м до финиша\n${format(rider.elapsed)} · Касаний: ${rider.hits} · ${Math.round(rider.peak*3.6)} км/ч макс.\nРекорд полного заезда не меняется.`;
- if(next==='finish'&&!startCP){const record=!best||rider.elapsed<best;if(record){best=rider.elapsed;try{localStorage.setItem(recordKey,String(best));}catch{}}msg=`${record?'Личный рекорд! ':''}${format(rider.elapsed)}\nСредняя по трассе: ${(3.6*route.length/rider.elapsed).toFixed(1)} км/ч (со штрафами)\nМаксимум: ${Math.round(rider.peak*3.6)} км/ч · Касаний: ${rider.hits}`;}
+ if(next==='finish'&&!startCP){
+  const record=!best||rider.elapsed<best;let warning='';
+  if(record){best=rider.elapsed;try{localStorage.setItem(recordKey,String(best));}catch{warning=' · время не сохранено';}}
+  msg=`${record?'Личный рекорд! ':''}${format(rider.elapsed)} · ${rival.finish(rider,record)}${warning}\nСредняя по трассе: ${(3.6*route.length/rider.elapsed).toFixed(1)} км/ч (со штрафами)\nМаксимум: ${Math.round(rider.peak*3.6)} км/ч · Касаний: ${rider.hits}`;
+ }
+ rival.menu(next,best,format);
  maps.style.display=level.style.display=handling.style.display;
  if(next==='finish'){rival.advance(rider.elapsed);msg+='\n'+rival.result(rider.elapsed);}
  if(next==='pause')msg=`Пройдено ${Math.floor(rider.s)} из ${route.length} м.`;
  if(route.free){msg=msg.replace('526 м ·','Свободный маршрут ·').replace(/Средняя по трассе: [^\n]+/,'Проехал: '+Math.round(rider.meters)+' м').replace(/Тренировка · .* м до финиша/,'Тренировка');if(next==='pause')msg=rider.floor.name+' · '+Math.round(rider.meters)+' м в пути';}
- $('info').textContent=msg+(best?'\nЛучшее время: '+format(best):'');$('actions').hidden=false;
+ $('info').textContent=msg;$('actions').hidden=false;
  }
- function run(restart){if(restart){audio?.stop();startCP=Math.max(0,Number(practice.value)||0);rider=spawn(startCP);rival.reset(startCP,+level.value);}sound();menu('run');document.activeElement?.blur();}
+ function newRace(){rider=spawn(startCP);rival.reset(startCP,+level.value,rider,recordKey,best);}
+ function run(restart){if(restart){audio?.stop();startCP=Math.max(0,Number(practice.value)||0);newRace();}sound();menu('run');document.activeElement?.blur();}
  function toggle(){if(mode==='run')menu('pause');else if(mode==='pause')run(false);}
  function settings(){if(mode==='run')menu('pause');$('panel').hidden=false;}
  $('play').onclick=()=>run(mode!=='pause');$('again').onclick=()=>run(true);$('pause').onclick=toggle;$('gear').onclick=$('settings').onclick=settings;
@@ -143,7 +149,7 @@ function step(dt){const r=rider;
  if(r.fall){
   r.fall+=dt;r.hit=Math.max(0,r.hit-3*dt);
   if(r.fall>=1.32){
-   rider=spawn(startCP);rival.reset(startCP,+level.value);
+   newRace();
    lastHUD=lastAudio=-1;lastHits=0;acc=0;
   }
   return;
@@ -295,7 +301,7 @@ r.slip=clamp(r.slip+r.spin*dt,-slipCap,slipCap);
  const counter=document.createElement('small');counter.style.cssText='position:fixed;left:3%;top:15%;pointer-events:none;text-shadow:0 1px 3px black';document.body.append(counter);
  let lastHUD=-1,lastAudio=-1,lastBrake,lastPedal,lastHits,frames=0,startFPS=0;
  function render(){const r=rider,now=performance.now(),running=mode==='run';
- if(running)rival.advance(r.elapsed);
+ if(running){rival.advance(r.elapsed);if(!r.fall)rival.sample(r);}
  rival.paint(r,running||mode==='pause');gapLabel.hidden=!running||!Number(level.value);
  if(!gapLabel.hidden&&now-lastHUD>=49)gapLabel.textContent=rival.gap(r);
  draw(r,cfg);speedFX(r,running);

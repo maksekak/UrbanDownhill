@@ -1,8 +1,9 @@
 'use strict';
-function makeRival(){
+function makeRival(slot=0){
+ const tint=[0xf34522,0x268aff,0xb2eb26,0x60eeff][slot],lane=[1.25,-1.25,0,0][slot];
  const T=THREE,root=new T.Group(),bike=new T.Group(),V=T.Vector3,L=route.length;
  root.add(bike);root.visible=false;
- const dark=0x182334,red=0xf34522,white=0xfff5cd,steel=0x86949d,black=0x10141a;
+ const dark=0x182334,red=tint,white=0xfff5cd,steel=0x86949d,black=0x10141a;
  function mesh(g,c,parent=bike){const m=new T.Mesh(g,new T.MeshLambertMaterial({color:c}));parent.add(m);return m;}
  function oval(p,size,c){const m=mesh(new T.SphereGeometry(1,14,10),c);m.position.set(...p);m.scale.set(...size);return m;}
  function rod(a,b,r,c,parent=bike){const m=mesh(new T.CylinderGeometry(r,r,1,8),c,parent);return (p=a,q=b)=>{const v=new V(...q).sub(new V(...p));m.scale.y=v.length();m.position.set(...p).addScaledVector(v,.5);m.quaternion.setFromUnitVectors(new V(0,1,0),v.normalize());};}
@@ -17,7 +18,7 @@ function makeRival(){
  const crank=[0,.36,.09],seat=[0,.83,.24],head=[0,.88,-.44];
  bar(crank,seat,.035,red);bar(crank,head,.045,red);bar(seat,head,.03,red);oval(seat,[.09,.047,.16],black);
  bar([-.4,.94,-.46],[.4,.94,-.46],.022,black);
- const legs=[],kit=[0x101923,0x304357,0xef4425,0xfff3d7,0x50c7de,0xdba858];
+ const legs=[],kit=[0x101923,0x304357,tint,0xfff3d7,0x50c7de,0xdba858];
  function piece(name){
   const group=new T.Group();bike.add(group);
   for(const [c,pos,idx] of udRider05[name])mesh(riderGeometry05(T,pos,idx),kit[c],group);
@@ -34,14 +35,19 @@ function makeRival(){
   legs.push(phase=>{const foot=[d*.15,.36+d*.145*Math.sin(phase),.09+d*.145*Math.cos(phase)],knee=[d*.18,.69+d*.07*Math.sin(phase),-.1+d*.09*Math.cos(phase)];upper(hip,knee);lower(knee,foot);arm(crank,foot);shoe.position.set(...foot);});
  }
  for(const move of legs)move(0);
- if(route.free)return metroRival(root,wheels,legs);
+ if(slot===3){
+  const mat=new T.MeshBasicMaterial({color:tint,transparent:true,opacity:.24,depthWrite:false});
+  root.traverse(o=>{if(o.isMesh){o.material.dispose();o.material=mat;}});
+  return {root,pose(x,y,s,yaw,pitch,lean,dist){root.position.set(x,y,-s);root.rotation.set(-pitch,-yaw,-lean,'YXZ');for(const w of wheels)w.rotation.x=-dist/.36;for(const f of legs)f(dist*.6);}};
+ }
+ if(route.free)return metroRival(root,wheels,legs,slot);
  const line=[];
  for(let s=0;s<=L;s++){
   const [a,b]=route.bounds(s);let x=(a+b)/2;
   for(const [start,end,target] of route.extreme?(route.meta.splits||[]):route.dam?[[232,288,-6.8],[750,812,0]]:[[409,444,15],[740,780,3.4],[1056,1107,12]]){
    const u=Math.max(0,Math.min(1,1+Math.min(s-start,end-s)/25));x+=(target-x)*u*u*(3-2*u);
   }
-  line.push(x);
+  line.push(x+Math.max(-.95,Math.min(.95,lane))*Math.max(0,Math.min(1,x-a-.65,b-x-.65)));
  }
  const clamp=s=>Math.min(L,Math.max(0,s));
  const smooth=line.map((_,i)=>{let v=0;for(let j=-6;j<=6;j++)v+=(7-Math.abs(j))*line[clamp(i+j)];return v/49;});
@@ -53,7 +59,10 @@ function makeRival(){
  function reset(cp,factor){
   start=s=playerS=route.gates[cp];offset=v=t=phase=alt=vy=finish=lean=chase=0;pace=factor;
   profile=factor<.9?[22,17,1.02,3.45]:factor<1?[24,20,1.15,3.85]:[26,23,1.28,4.25];
-  offset=route.spawn[cp]+1.35-x(s);root.visible=!!pace;
+  const [a,b]=route.bounds(s);
+  offset=Math.max(a+.5,Math.min(b-.5,route.spawn[cp]+lane))-x(s);
+  const skill=[1,.95,1.045][slot]*(factor<.9?.87:factor<1?1:1.04);
+  profile=profile.map(n=>n*skill);root.visible=!!pace;
  }
  function advance(time){
   if(!pace)return;
@@ -89,5 +98,5 @@ function makeRival(){
  }
  function gap(r){const d=s-r.s;return finish?'Бот на финише':Math.abs(d)<.5?'Бот рядом':(d>0?'Бот впереди · ':'Ты впереди · ')+Math.round(Math.abs(d))+' м';}
  function result(time){return !pace?'':!finish?'Ты выиграл у бота!':Math.abs(time-finish)<.01?'Ничья':'Бот выиграл · '+(time-finish).toFixed(2)+' с';}
- return {root,reset,advance,paint,gap,result};
+ return {root,reset,advance,paint,gap,result,ahead:r=>!!finish||s>r.s,ended:()=>finish};
 }

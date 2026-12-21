@@ -85,12 +85,12 @@ function livingWorld(world){
     const [l,b]=r.bounds(z),X=l+(b-l)*(.5+.38*sin(i*27))+.55*sin(t+i),Y=r.at(z).y+4*(1-(i*.619+t*.23)%1),w=.09*cos(t*5+i);
     face(i%2?0xc78737:0xa5ae47,[X-.09,Y,-z],[X,Y+w,-z-.04],[X+.09,Y,-z],[X,Y-w,-z+.04]);
    }
-   const count=q*(wet?Math.min(2,v*.14):Math.min(22,v*.8));
+   const count=q*(wet?Math.min(1,v*.08):Math.min(22,v*.8));
    if(v>3&&!(state.alt>.06))for(let i=0;i<count;i++){
     const f=(t*(wet?3:2)+i*.618)%1,d=i%2?1:-1,rock=!wet&&(forest||sand||p.type==='stone')&&i%3===0;
-    const X=x+d*(wet?.24:1)*(.25+f*(.8+.4*sin(i))),Z=-s-1.45+.95*f;
-    const Y=wet?r.at(-Z).y+.008+.035*4*f*(1-f):p.y+.06-(p.g||0)*(Z+s)+(rock?.54:.8)*4*f*(1-f);
-    const w=(wet?.005:rock?.032:.115)*sin(f*Math.PI),h=w;
+    const X=x+d*(wet?.025+.025*f:.25+f*(.8+.4*sin(i))),Z=wet?-s-.74+.12*f:-s-1.45+.95*f;
+    const Y=wet?r.at(-Z).y+.004+.006*4*f*(1-f):p.y+.06-(p.g||0)*(Z+s)+(rock?.54:.8)*4*f*(1-f);
+    const w=(wet?.002:rock?.032:.115)*sin(f*Math.PI),h=w;
     (rock?face:mist.face)(wet?0xbceaff:rock?0x685548:sand?0xe9ac76:0xd2b99a,[X-w,Y,Z],[X,Y+h,Z],[X+w,Y,Z],[X,Y-h,Z]);
    }
   }

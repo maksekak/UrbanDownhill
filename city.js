@@ -10,6 +10,7 @@ function buildDam(q,flush){
   const rim=(p,i)=>p.map((s,j)=>s+r*(Math.cos(i*2*Math.PI/n)*u[j]+Math.sin(i*2*Math.PI/n)*v[j]));
   for(let i=0;i<n;i++)q(rim(a,i),rim(b,i),rim(b,i+1),rim(a,i+1),c,.83+.16*Math.cos(i*2*Math.PI/n),null,3);
  }
+ const roadKit=typeof damRoad03!=='undefined'?damRoad03:null;
  // Отдельные полосы настила: края совпадают с гранями столкновений.
  for(let z=-12;z<1140;z++){
   const [a,b]=route.bounds(z),[A,B]=route.bounds(z+1),s=route.at(z),bridge=z>=332&&z<402,hall=z>=740&&z<824,channel=z>=55&&z<222||z>=848&&z<1015;
@@ -23,9 +24,45 @@ function buildDam(q,flush){
     const [m,n]=row(u-.058);q(...[m,n,R,L].map(([x,y,z])=>[x,y+.005,z]),light,1.08);
    }
   }else{
-   band(a,b,A,B,0,bridge?0x637786:hall?0x53676a:channel?0xa2a49b:0x858b89,bridge?3:4);
-   if(bridge||z%6===0)strip(Math.max(a,A),Math.min(b,B),z,z+.042,.009,steel);
-   if(bridge)for(const x of [-2,-1,1,2])strip(x,x+.062,z,z+1,.013,0xa8bbba,3);
+   const metal=bridge||hall, wetZone=(z>=213&&z<305)||(z>=596&&z<720);
+   const seed=Math.imul(z+37,0x45d9f3b)>>>0, side=(seed>>>16)&1;
+   const slab=Math.floor((z+12)/6),tones=channel?[0xa2a49b,0x989e98,0xa4a59f,0x9ca19a]:[0x858b89,0x8c918d,0x838987,0x898e89];
+   const tone=metal?(bridge?0x637786:0x53676a):tones[(Math.imul(slab,2654435761)>>>30)];
+   band(a,b,A,B,0,tone,metal?3:0);
+   if(roadKit){
+    // Привязка к плоскости текущего метра, включая вылеты и переломы уклона.
+    const y0=s.y,dy=Y(z+1)-y0;
+    function stamp(key,flip=0,k=0){
+     function point([x,t,h]){
+      const l=a+(A-a)*t,r=b+(B-b)*t,u=flip?1-x/6:x/6;
+      return [l+(r-l)*u,y0+dy*t+h,-z-t];
+     }
+     for(const [c,i,j,m,n] of roadKit[key]){
+      const pts=flip?[j,i,n,m]:[i,j,m,n];q(...pts.map(point),c,1,null,k);
+     }
+    }
+    const hazard=[228,293,332,402,617,657,697,740,824].some(d=>z>=d-4&&z<d);
+    if(metal&&!hazard)stamp('steel',0,3);
+    else if(hazard){}
+    else if(z%6===0)stamp('joint',0,3);
+    else if((channel||wetZone)&&seed%11===0)stamp('drain',side,3);
+    else if(wetZone&&seed%5<2)stamp('wet',side,3);
+    else if(seed%17===0)stamp('patch',side);
+    else if(seed%13===0)stamp('fracture',side);
+    for(let edge=0;edge<2;edge++){
+     if(channel&&!hazard){
+      const u=edge ? .934 : .052,v=u+.014;
+      band(a+(b-a)*u,a+(b-a)*v,A+(B-A)*u,A+(B-A)*v,.001,0x586668);
+     }
+     if(hazard)stamp('warning',edge);
+     if((seed+edge*3)%7===0)stamp('paint',edge);
+     else if((seed+edge*3)%11!==0)stampEdge(edge);
+    }
+    function stampEdge(edge){
+     const u=edge ? .952 : .028,v=u+.02;
+     band(a+(b-a)*u,a+(b-a)*v,A+(B-A)*u,A+(B-A)*v,.009,metal?light:0xd8bd70);
+    }
+   }else if(bridge||z%6===0)strip(Math.max(a,A),Math.min(b,B),z,z+.042,.009,steel);
   }
   if(!hall){strip(-145,145,z,z+1,-16,0x288990,2);}
   if(hall){strip(-13,13,z,z+1,10,steel);if(z%6===0){wall(-13,z,13,z,8.9,10,rust);strip(-11,11,z,z+.32,8.87,0xfff1bd);}}
@@ -43,7 +80,7 @@ function buildDam(q,flush){
     if(hall)wall(u,z,v,z+1,4,8.5,z%4===0?steel:0x95cdd4,z%4===0?3:1);
     else if(z%5===0)wall(u,z,u+(v-u)*.07,z+.07,0,3.8,steel);
    }
-   if(!s.split&&s.type!=='stairs')band(x-side*.18,x-side*.29,X-side*.18,X-side*.29,.018,z%4===0?steel:light);
+   if(!roadKit&&!s.split&&s.type!=='stairs')band(x-side*.18,x-side*.29,X-side*.18,X-side*.29,.018,z%4===0?steel:light);
    // Грани каньона на трёх высотах, без копирования фасадов города.
    if(z%8===0){
     const cliff=(t,j)=>{const width=42+29*Math.exp(-(((t-367)/40)**2))+5*Math.cos(t*.018);return P(side*(width+6*Math.sin(t*.14+side+j)+j*6),t,[-22,3,17,38][j]+(j?j*4*Math.sin(t*.087+side+j):0));};
@@ -55,6 +92,8 @@ function buildDam(q,flush){
   }
   if(z%40===0)flush();
  }
+ const hydro=route.seed==='dam017'&&typeof drawHydro==='function';
+ if(hydro)drawHydro(q,P,flush);
  // Два пилона, провисающие ванты и вертикальные подвески.
  for(const z of [336,398]){
   for(const d of [-1,1])tube(d*3.7,z,-17,d*3.7,z,13,.56,rust);
@@ -63,19 +102,29 @@ function buildDam(q,flush){
  for(const d of [-1,1]){
   const cable=z=>4+8*((z-367)/31)**2;
   for(let z=336;z<398;z+=2){tube(d*3.7,z,cable(z),d*3.7,z+2,cable(z+2),.13,steel);tube(d*3.7,z,cable(z),d*3.1,z,0,.038,steel,4);}
-  for(let z=596;z<716;z+=6){const x=d*27;tube(x,z,2,x,z+6,2,2.6,0x4b8987,16);tube(x,z,2,x,z+.34,2,2.77,steel,16);if(z%12===8)tube(x,z,-16,x,z,0,.85,steel);}
-  if(d===1)for(const z of [617,657,697]){tube(-27,z,7,27,z,7,1.12,rust,16);for(const x of [-27,27])tube(x,z,2,x,z,7,1.12,rust,16);}
+  if(!hydro)for(let z=596;z<716;z+=6){const x=d*27;tube(x,z,2,x,z+6,2,2.6,0x4b8987,16);tube(x,z,2,x,z+.34,2,2.77,steel,16);if(z%12===8)tube(x,z,-16,x,z,0,.85,steel);}
+  if(!hydro&&d===1)for(const z of [617,657,697]){tube(-27,z,7,27,z,7,1.12,rust,16);for(const x of [-27,27])tube(x,z,2,x,z,7,1.12,rust,16);}
  }
  for(const [id,poly] of route.blocks.entries()){
-  const top=id?9:13;
-  poly.forEach(([x,z],i)=>{const [X,Z]=poly[(i+1)%poly.length];wall(x,z,X,Z,-.2,top,id?0x28797b:0x899390);
+  const top=id?(hydro?8.05:9):13;
+  poly.forEach(([x,z],i)=>{const [X,Z]=poly[(i+1)%poly.length];
+   if(hydro&&id&&x===X){
+    const d=Math.sign(x-(id===1?-5:5)),u=x-d*2.85;
+    wall(x,z,X,Z,-.2,1.46,steel);wall(x,z,X,Z,7.3,8.05,steel);
+    wall(u,z,u,Z,1.44,7.4,0x152733,3);
+    for(const h of [1.46,7.3])strip(Math.min(x,u),Math.max(x,u),760,800,h,steel,3);
+    for(const s of [760,770,780,790,800])wall(x,s,x,s+.24,1.43,7.31,rust,3);
+    wall(x+d*.015,z,x+d*.015,Z,1.13,1.26,mint,3);
+    return;
+   }
+   wall(x,z,X,Z,-.2,top,id?0x28797b:0x899390);
    const dx=X-x,dz=Z-z,len=Math.hypot(dx,dz);
    const face=(t,h)=>P(x+t*dx+dz*.025/len,z+t*dz-dx*.025/len,h);
    for(let k=0;k<12;k++)q(face(k/12,.22),face((k+1)/12,.22),face((k+1)/12,1.43),face(k/12,1.43),k%2?light:steel);
    q(face(0,3),face(1,3),face(1,5),face(0,5),id?0x233e48:rust);
   });
  }
- for(const z of [233,287]){wall(-11,z,11,z,6,8,steel);for(let i=-10;i<=10;i+=2)tube(i,z,6,i+2,z,8,.11,light);for(const d of [-1,1])tube(d*10.6,z,-16,d*10.6,z,8,.54,rust);}
+ if(!hydro)for(const z of [233,287]){wall(-11,z,11,z,6,8,steel);for(let i=-10;i<=10;i+=2)tube(i,z,6,i+2,z,8,.11,light);for(const d of [-1,1])tube(d*10.6,z,-16,d*10.6,z,8,.54,rust);}
  for(const z of [0,740,824,1120]){const [a,b]=route.bounds(z);for(const x of [a,b])tube(x,z,0,x,z,6,.18,steel);wall(a,z,b,z,5,6,rust);for(let i=0;i<32;i++)wall(a+(b-a)*i/32,z-.02,a+(b-a)*(i+1)/32,z-.02,5.15,5.85,i%2?steel:white);}
  for(const z of route.gates){const [a,b]=route.bounds(z);strip(a,b,z,z+.13,.023,mint);}
 
@@ -90,6 +139,8 @@ function buildRoadProps(q){
    const dz=facing?(facing>0?1-i:i):j;
    const z=a+dz*(b-a);return [l+dx*(u-l),route.at(z).y+y,-z];
   }
+  if(!route.dam&&typeof udStamp==='function'&&udStamp(q,type==='pipes'?'logs':type,(x,y,t)=>p(x,y,t*h)))continue;
+  if(route.dam&&!route.extreme&&typeof drawDamKit==='function'&&drawDamKit(type,p,h,q))continue;
   function box(i,I,j,J,y,Y,c,k=0){
    const A=p(i,j,y),B=p(I,j,y),C=p(I,J,y),D=p(i,J,y);
    const E=p(i,j,Y),F=p(I,j,Y),G=p(I,J,Y),H=p(i,J,Y);
@@ -218,6 +269,7 @@ function buildRoadProps(q){
 }
 function buildCity(quad,flush){
  buildRoadProps(quad);flush();
+ if(!route.dam&&typeof udTrail==='function')udTrail(quad,flush);
  if(route.extreme)return buildExtreme(quad,flush);
  if(route.dam)return buildDam(quad,flush);
  const y=z=>route.at(z).y,p=(x,z,h=0)=>[x,y(z)+h,-z];

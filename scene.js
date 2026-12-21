@@ -4,10 +4,12 @@ function makeScene(opponent){
  const world=new T.Scene(),camera=new T.PerspectiveCamera(72,1,.04,360);
  world.background=new T.Color(0xdce2df);world.fog=new T.FogExp2(0xdce2df,.0095);
  // Небо в шейдере следует за камерой, но не за её наклоном.
+ const updateLiving=livingWorld(world);
  const sky=makeSky();world.add(sky);
  if(opponent)world.add(opponent);
  const env=makeEnv(renderer),post=makePost(renderer),dust=makeDust(),shadow=makeShadow();world.add(dust,shadow);
  const sun=new T.DirectionalLight(0xffefd6,2.2);sun.position.copy(SUN_DIR).multiplyScalar(14);world.add(sun,new T.HemisphereLight(0xdff6ff,0xe5aea0,1.35),camera);
+ sun.color.copy(visualUniforms.uSunCol.value);
  let scale=80;function resize(){renderer.setPixelRatio(scale*.01*Math.min(devicePixelRatio,1.6,Math.sqrt(2200000/(innerWidth*innerHeight))));renderer.setSize(innerWidth,innerHeight);const v=renderer.getDrawingBufferSize(new T.Vector2());post.resize(v.x,v.y);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
  addEventListener('resize',resize);resize();
  // Одна бесшовная карта зерна для всего города, без внешних файлов.
@@ -119,41 +121,12 @@ function makeScene(opponent){
   // Руки: перчатка с фалангами вокруг грипса, указательный палец на тормозе, рукав со складками.
   const glove=new T.MeshStandardMaterial({color:0x2b3239,roughness:.82,envMap:env,envMapIntensity:.3});
   const gold=new T.MeshStandardMaterial({color:0xc6ac70,metalness:.6,roughness:.4,envMap:env,envMapIntensity:.6});
-  const UP=new T.Vector3(0,1,0);
-  // Капсула (если r2 не задан) или открытый усечённый конус от a к b.
-  function seg(a,b,r,mat,r2){const d=new T.Vector3().subVectors(b,a),len=d.length();
-   const g=r2===undefined?new T.CapsuleGeometry(r,len,4,10):new T.CylinderGeometry(r2,r,len,18,1,true);
-   const m=new T.Mesh(g,mat);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(UP,d.normalize());bike.add(m);return m;}
   function hand(s){
-   const P=(x,y,z)=>new T.Vector3(s*x,y,z);
-   // Три пальца обхватывают грипс (центр y=.028, z=0): костяшка, фаланги сверху, спереди и снизу.
-   for(const [x,r,k] of [[.323,.0105,1],[.345,.0102,.98],[.366,.0091,.9]]){
-    const K=P(x,.066,.011),A=P(x+.001,.052*k+.002,-.022*k),B=P(x+.002,.018,-.031*k),C=P(x+.002,.0,-.014);
-    seg(K,A,r,glove);seg(A,B,r*.93,glove);seg(B,C,r*.85,rubber);
+   const name=s<0?'left':'right',materials=[rubber,fabric,null,null,null,gold];
+   for(const key of [name,name+'Index'])for(const [c,pos,idx] of udRider05[key]){
+    const part=new T.Mesh(riderGeometry05(T,pos,idx),materials[c]);bike.add(part);
+    if(key!==name)movingParts.set(part,'finger');
    }
-   // Указательный палец вытянут к тормозной ручке и лежит на ней.
-   const iK=P(.301,.066,.011),i1=P(.296,.053,-.028),i2=P(.293,.03,-.06),i3=P(.295,.008,-.064);
-   const firstIndex=bike.children.length;
-   seg(iK,i1,.0105,glove);seg(i1,i2,.0097,glove);seg(i2,i3,.009,rubber);
-   for(const piece of bike.children.slice(firstIndex))movingParts.set(piece,'finger');
-   // Большой палец уходит под грипс.
-   const t0=P(.302,.03,.05),t1=P(.29,.006,.03),t2=P(.297,-.004,.002);
-   seg(t0,t1,.0125,glove);seg(t1,t2,.011,rubber);
-   // Тыльная сторона кисти и ладонь.
-   const back=pad(.336*s,.054,.042,.046,.019,.042,glove);back.rotation.x=.46;
-   pad(.338*s,.018,.042,.044,.023,.03,glove);
-   // Накладка на костяшки и цветная полоса.
-   seg(P(.299,.073,.012),P(.37,.071,.013),.0085,rubber);
-   seg(P(.308,.081,.014),P(.36,.079,.015),.0032,gold);
-   // Запястье, манжета с ремешком, рукав с плавным сужением к запястью.
-   const W=P(.343,.04,.078),E=P(.47,-.22,.335),u=new T.Vector3().subVectors(E,W).normalize();
-   const at=t=>W.clone().addScaledVector(u,t);
-   seg(W,at(.056),.031,glove,.036);
-   seg(at(.018),at(.036),.0345,rubber,.0355);
-   const tab=pad(s*.358,.035,.098,.012,.005,.011,gold);tab.rotation.x=.75;
-   seg(at(.044),at(.058),.0425,fabric,.044);
-   const fold=[[.058,.044],[.13,.051],[.2,.048],[.28,.056],[.36,.054],[.44,.061]];
-   for(let i=0;i<fold.length-1;i++)seg(at(fold[i][0]),at(fold[i+1][0]),fold[i][1],fabric,fold[i+1][1]);
   }
  tube(0,-.13,.04,.034,.29,rubber,Math.PI/2);tube(0,0,0,.017,.28,rubber);box(bike,0,0,0,.078,.052,.055,0x48545a);
  tube(0,.027,.038,.029,.015,alloy,Math.PI/2);tube(0,.036,.038,.011,.005,rubber,Math.PI/2);
@@ -304,6 +277,7 @@ function makeScene(opponent){
  shadow.visible=q>0&&q<2;shadow.position.set(state.x-.35*SUN_DIR.x*(1+air),ground+.03,-s-.35*SUN_DIR.z*(1+air)-.25);
  shadow.rotation.set(-Math.PI/2-Math.atan(p.g),0,0);shadow.rotation.y=-state.heading;
  shadow.scale.set(.75+.25*air,1.9+.4*air,1);shadow.material.opacity=Math.max(0,1-air*.45);
+ updateLiving(state,p,q,cfg,visualUniforms.uTime.value);
  if(q>1)renderSunShadow();
  if(q>1)post.render(world,camera);else renderer.render(world,camera);
  };

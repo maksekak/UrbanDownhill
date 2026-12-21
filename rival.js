@@ -17,17 +17,23 @@ function makeRival(){
  const crank=[0,.36,.09],seat=[0,.83,.24],head=[0,.88,-.44];
  bar(crank,seat,.035,red);bar(crank,head,.045,red);bar(seat,head,.03,red);oval(seat,[.09,.047,.16],black);
  bar([-.4,.94,-.46],[.4,.94,-.46],.022,black);
- const legs=[];
+ const legs=[],kit=[0x101923,0x304357,0xef4425,0xfff3d7,0x50c7de,0xdba858];
+ function piece(name){
+  const group=new T.Group();bike.add(group);
+  for(const [c,pos,idx] of udRider05[name])mesh(riderGeometry05(T,pos,idx),kit[c],group);
+  return group;
+ }
+ function limb(name){
+  const obj=piece(name),axis=new V(0,1,0),delta=new V();
+  return (a,b)=>{obj.position.set(...a);delta.set(...b).sub(obj.position);obj.scale.y=delta.length()/.4;obj.quaternion.setFromUnitVectors(axis,delta.normalize());};
+ }
+ piece('body');
  for(const d of [-1,1]){
   const rear=[d*.07,.36,.61];bar(rear,seat,.02,dark);bar(rear,crank,.023,red);bar([d*.065,.36,-.61],[d*.065,.94,-.46],.028,steel);
-  const shoulder=[d*.18,1.33,-.2],elbow=[d*.39,1.14,-.12],hand=[d*.34,.94,-.46];
-  bar(shoulder,elbow,.081,red);bar(elbow,hand,.061,dark);oval(hand,[.057,.06,.08],black);
-  const hip=[d*.105,.99,.17],upper=rod(null,null,.099,dark),lower=rod(null,null,.07,black),arm=rod(null,null,.015,steel),shoe=oval(crank,[.066,.048,.136],white);
+  const hip=[d*.105,.99,.17],upper=limb('upper'),lower=limb('lower'),arm=rod(null,null,.015,steel),shoe=piece('shoe');
   legs.push(phase=>{const foot=[d*.15,.36+d*.145*Math.sin(phase),.09+d*.145*Math.cos(phase)],knee=[d*.18,.69+d*.07*Math.sin(phase),-.1+d*.09*Math.cos(phase)];upper(hip,knee);lower(knee,foot);arm(crank,foot);shoe.position.set(...foot);});
  }
- oval([0,.99,.17],[.21,.15,.19],dark);oval([0,1.19,-.02],[.244,.19,.369],red).rotation.x=.78;
- bar([-.165,1.31,.115],[.165,1.31,.115],.04,white);
- oval([0,1.53,-.32],[.169,.18,.197],white);oval([0,1.54,-.32],[.173,.085,.202],dark);oval([0,1.63,-.43],[.181,.027,.205],red);
+ for(const move of legs)move(0);
  if(route.free)return metroRival(root,wheels,legs);
  const line=[];
  for(let s=0;s<=L;s++){

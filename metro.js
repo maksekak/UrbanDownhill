@@ -28,6 +28,7 @@ function makeMetro(){
    const a=z+i*(Z-z)/n,b=z+(i+1)*(Z-z)/n,t=mode==='stairs'?H(a):H(b);
    face(pt(l,a),P(l,b,t),P(u,b,t),pt(u,a),col,i%2?.87:1);if(mode==='stairs')face(P(l,b,t),pt(l,b),pt(u,b),P(u,b,t),slate);
   }}
+  if(typeof udMetroDeck==='function')udMetroDeck(face,name,l,u,z,Z,H,mode);
   if(sides)for(const x of [l,u])rail(pt(x,z),pt(x,Z));return H;
  }
  const roof=deck('КРЫША',0,-26,26,-8,52,1.44,-9.36,0x72869b);
@@ -111,7 +112,7 @@ function makeMetro(){
   if(z>=320&&z<368)return '← МЕТРО · БУЛЬВАР →';
   if(z>=468)return 'ФИНИШ МЕЖДУ СТОЙКАМИ';return n;
  }
- function build(quad,flush){for(const f of faces)quad(...f);flush();}
+ function build(quad,flush){for(const f of faces)quad(...f);flush();if(typeof udMetro==='function')udMetro(quad,flush,props,ring);}
  const meta={name:'Мегаполис',title:'Вертикальный квартал',hint:'Слева разгоняйся к разрыву, справа заранее тормози перед паркингом. На развилках выбирай любую ветку.',props:[]};
  return {free:true,extreme:'skyline',ridge:true,meta,seed:'metro020',length:526,at,init,move,cue,build,sample,ring,props,bins,gates,spawn,yaw:gates.map(()=>0),zones,lips:[],forks:[],warnings:[],lanes:[]};
 }
